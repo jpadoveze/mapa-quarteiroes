@@ -116,6 +116,48 @@ map.on('zoomend', atualizarVisibilidadeRotulos);
 
 /* ===== BUSCA ===== */
 
+let camadaDestaque = null;
+let timeoutDestaque = null;
+
+function destacarPoligono(layer, tipo) {
+  if (camadaDestaque) {
+    map.removeLayer(camadaDestaque);
+    camadaDestaque = null;
+  }
+  if (timeoutDestaque) {
+    clearTimeout(timeoutDestaque);
+    timeoutDestaque = null;
+  }
+
+  const estiloDestaque = tipo === 'censitario'
+    ? { color: '#fbbf24', weight: 8, opacity: 1, fillOpacity: 0, className: 'destaque-borda destaque-censitario' }
+    : { color: '#38bdf8', weight: 5, opacity: 1, fillOpacity: 0, className: 'destaque-borda destaque-quarteirao' };
+
+  camadaDestaque = L.geoJSON(layer.feature, {
+    interactive: false,
+    style: estiloDestaque
+  }).addTo(map);
+
+  timeoutDestaque = setTimeout(() => {
+    if (camadaDestaque) {
+      map.removeLayer(camadaDestaque);
+      camadaDestaque = null;
+    }
+    timeoutDestaque = null;
+  }, 1850);
+}
+
+function focarPoligono(layer, maxZoom, tipo) {
+  map.fitBounds(layer.getBounds(), {
+    padding: [50, 50],
+    maxZoom,
+    animate: true,
+    duration: 1.0,
+    easeLinearity: 0.2
+  });
+  destacarPoligono(layer, tipo);
+}
+
 function buscar() {
   const tipo = document.querySelector('input[name="tipo-busca"]:checked').value;
   tipo === 'quarteirao' ? buscarQuarteirao() : buscarCensitario();
@@ -129,13 +171,7 @@ function buscarQuarteirao() {
 
   camadaQuarteiroes.eachLayer(layer => {
     if (layer.feature.properties.id == valor) {
-      map.fitBounds(layer.getBounds(), {
-        padding: [50, 50],
-        maxZoom: 18,
-        animate: true,
-        duration: 1.0,
-        easeLinearity: 0.2
-      });
+      focarPoligono(layer, 18, 'quarteirao');
       encontrado = true;
     }
   });
@@ -154,13 +190,7 @@ function buscarCensitario() {
     if (!layer.feature?.properties?.CD_GEOCODI) return;
     const codigo = String(layer.feature.properties.CD_GEOCODI).slice(-3);
     if (codigo === valorNormalizado) {
-      map.fitBounds(layer.getBounds(), {
-        padding: [50, 50],
-        maxZoom: 17,
-        animate: true,
-        duration: 1.0,
-        easeLinearity: 0.2
-      });
+      focarPoligono(layer, 17, 'censitario');
       encontrado = true;
     }
   });
