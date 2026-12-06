@@ -2,8 +2,6 @@
 
 const map = L.map('map', {
   zoomControl: false,
-  rotate: true,
-  bearing: 0,
   zoomAnimation: true,
   zoomAnimationThreshold: 4,
   fadeAnimation: true
@@ -138,7 +136,6 @@ function buscarQuarteirao() {
         duration: 1.0,
         easeLinearity: 0.2
       });
-      map.setBearing(0);
       encontrado = true;
     }
   });
@@ -162,7 +159,6 @@ function buscarCensitario() {
         duration: 1.0,
         easeLinearity: 0.2
       });
-      map.setBearing(0);
       encontrado = true;
     }
   });
@@ -180,16 +176,6 @@ document.getElementById('busca').addEventListener('keydown', e => {
 document.getElementById('busca').addEventListener('input', e => {
   e.target.value = e.target.value.replace(/\D/g, '');
 });
-
-
-/* ===== BOTÃO ROTACIONAR ===== */
-
-let anguloAtual = 0;
-
-function rotacionarMapa() {
-  anguloAtual = (anguloAtual + 15) % 360;
-  map.setBearing(anguloAtual);
-}
 
 
 /* ===== LOCALIZAÇÃO (btn-localizacao) ===== */
@@ -213,8 +199,6 @@ map.on('locationfound', e => {
     fillColor: '#3b82f6',
     fillOpacity: 1
   }).addTo(map);
-
-  map.setBearing(0);
 });
 
 map.on('locationerror', () => {
