@@ -147,11 +147,13 @@ function buscarCensitario() {
   const valor = document.getElementById('busca').value.trim();
   if (!/^\d+$/.test(valor)) return erroBusca('Digite apenas números');
 
+  const valorNormalizado = valor.replace(/^0+/, '').padStart(3, '0');
   let encontrado = false;
 
   camadaCensitaria.eachLayer(layer => {
+    if (!layer.feature?.properties?.CD_GEOCODI) return;
     const codigo = String(layer.feature.properties.CD_GEOCODI).slice(-3);
-    if (codigo === valor) {
+    if (codigo === valorNormalizado) {
       map.fitBounds(layer.getBounds(), {
         padding: [50, 50],
         maxZoom: 17,
