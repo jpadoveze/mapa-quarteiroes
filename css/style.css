@@ -204,3 +204,41 @@ html, body {
 .toast.mostrar {
   opacity: 1;
 }
+
+/* ===== DESTAQUE DE BUSCA ===== */
+
+.destaque-borda {
+  pointer-events: none;
+  animation: glowFadeBorda 1.8s ease-out forwards;
+}
+
+.destaque-quarteirao {
+  --glow-cor: #38bdf8;
+}
+
+.destaque-censitario {
+  --glow-cor: #fbbf24;
+}
+
+@keyframes glowFadeBorda {
+  0% {
+    opacity: 0;
+    filter: drop-shadow(0 0 2px var(--glow-cor, #38bdf8));
+  }
+  20% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 8px var(--glow-cor, #38bdf8))
+      drop-shadow(0 0 18px var(--glow-cor, #38bdf8));
+  }
+  55% {
+    opacity: 1;
+    filter:
+      drop-shadow(0 0 10px var(--glow-cor, #38bdf8))
+      drop-shadow(0 0 22px var(--glow-cor, #38bdf8));
+  }
+  100% {
+    opacity: 0;
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
