@@ -158,9 +158,17 @@ function focarPoligono(layer, maxZoom, tipo) {
   destacarPoligono(layer, tipo);
 }
 
+function recolherTecladoMobile() {
+  const isMobile = window.matchMedia('(max-width: 600px), (pointer: coarse)').matches;
+  if (isMobile) {
+    document.getElementById('busca').blur();
+  }
+}
+
 function buscar() {
   const tipo = document.querySelector('input[name="tipo-busca"]:checked').value;
   tipo === 'quarteirao' ? buscarQuarteirao() : buscarCensitario();
+  recolherTecladoMobile();
 }
 
 function buscarQuarteirao() {
@@ -202,7 +210,10 @@ function buscarCensitario() {
 /* ===== INPUT ===== */
 
 document.getElementById('busca').addEventListener('keydown', e => {
-  if (e.key === 'Enter') buscar();
+  if (e.key === 'Enter' || e.keyCode === 13) {
+    e.preventDefault();
+    buscar();
+  }
 });
 
 document.getElementById('busca').addEventListener('input', e => {
