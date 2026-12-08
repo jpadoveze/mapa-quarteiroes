@@ -209,7 +209,7 @@ html, body {
 
 .destaque-borda {
   pointer-events: none;
-  animation: glowFadeBorda 1.8s ease-out forwards;
+  animation: glowFadeBorda 2.8s ease-out forwards;
 }
 
 .destaque-quarteirao {
