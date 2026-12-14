@@ -51,7 +51,56 @@
 </div>
 
 
-<div class="btn-localizacao" onclick="minhaLocalizacao()">📍</div>
+<!-- Menu de distribuição por agente -->
+<div id="menu-agentes" class="menu-agentes hidden" role="dialog" aria-label="Distribuição de quadras por agente">
+  <div class="menu-agentes-header">
+    <h3 id="agentes-titulo">Distribuição por agente</h3>
+    <button type="button" class="btn-fechar-agentes" onclick="toggleMenuAgentes()" title="Fechar" aria-label="Fechar">×</button>
+  </div>
+
+  <div id="agentes-lista-view">
+    <div class="agentes-acoes-topo">
+      <button type="button" class="btn-primario btn-full" onclick="abrirFormAgente()">+ Adicionar agente</button>
+    </div>
+    <div id="lista-agentes" class="lista-agentes"></div>
+  </div>
+
+  <div id="agentes-form-view" class="hidden">
+    <form id="form-agente" onsubmit="salvarAgente(event)">
+      <div class="campo-agente">
+        <label for="agente-nome">Nome do agente</label>
+        <input type="text" id="agente-nome" maxlength="60" placeholder="Ex: João Silva" required />
+      </div>
+
+      <div class="campo-agente">
+        <label for="agente-cor">Cor da camada</label>
+        <div class="cor-row">
+          <input type="color" id="agente-cor" value="#ef4444" aria-label="Escolher cor" />
+          <div id="cores-rapidas" class="cores-rapidas"></div>
+        </div>
+      </div>
+
+      <div class="campo-agente">
+        <div class="campo-label-row">
+          <label for="agente-quadras">Quadras (números ou intervalos)</label>
+          <button type="button" id="btn-selecionar-mapa" class="btn-selecionar-mapa" onclick="toggleSelecaoMapa()">
+            Selecionar no mapa
+          </button>
+        </div>
+        <textarea id="agente-quadras" rows="3" placeholder="Ex: 1, 2, 5, 10-14"></textarea>
+        <div id="agente-form-feedback" class="agente-feedback"></div>
+      </div>
+
+      <div class="form-acoes">
+        <button type="button" class="btn-secundario" onclick="fecharFormAgente()">Cancelar</button>
+        <button type="submit" class="btn-primario">Salvar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="btn-agentes" onclick="toggleMenuAgentes()" title="Distribuição por agente" role="button" tabindex="0" aria-label="Distribuição por agente">👥</div>
+<div class="btn-localizacao" onclick="minhaLocalizacao()" title="Minha localização" role="button" tabindex="0" aria-label="Minha localização">📍</div>
 
 <div id="map"></div>
 
