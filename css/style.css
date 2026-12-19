@@ -46,6 +46,21 @@ html, body {
   overflow: hidden;
 }
 
+.leaflet-bottom.leaflet-left {
+  bottom: 20px;
+  left: 20px;
+}
+
+.leaflet-bottom.leaflet-left .leaflet-control {
+  margin: 0;
+}
+
+.leaflet-control-layers {
+  border: none !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  border-radius: 12px;
+}
+
 .btn-opcoes {
   position: absolute;
   top: 12px;
@@ -179,6 +194,11 @@ html, body {
 @media (max-width: 600px) {
   .leaflet-top.leaflet-left {
     left: 8px;
+  }
+
+  .leaflet-bottom.leaflet-left {
+    bottom: 20px;
+    left: 12px;
   }
 
   .btn-opcoes {
