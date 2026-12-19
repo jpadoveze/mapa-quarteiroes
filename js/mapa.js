@@ -9,9 +9,27 @@ const map = L.map('map', {
 
 L.control.zoom({ position: 'topleft' }).addTo(map);
 
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-  attribution: '© OpenStreetMap'
-}).addTo(map);
+const mapaRuas = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  attribution: '© OpenStreetMap',
+  maxZoom: 19
+});
+
+const mapaSatelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+  maxZoom: 19,
+  maxNativeZoom: 17
+});
+
+mapaRuas.addTo(map);
+
+L.control.layers(
+  {
+    'Ruas': mapaRuas,
+    'Satélite': mapaSatelite
+  },
+  null,
+  { position: 'bottomleft' }
+).addTo(map);
 
 
 /* ===== ESTILOS ===== */
