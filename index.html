@@ -3,109 +3,467 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa de Quarteirões – ACE</title>
-
-  <!-- Leaflet -->
+  <title>Mapa Interativo de Ovitrampas — 2026</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { display: flex; flex-direction: column; height: 100vh; background: #f4f6f9; color: #1e293b; }
 
-  <!-- CSS -->
-  <link rel="stylesheet" href="css/style.css" />
+    header {
+      background: #0f172a;
+      color: white;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+      z-index: 1000;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
+    header .subtitle { font-size: 0.82rem; color: #94a3b8; margin-top: 2px; }
+
+    .stats-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 6px 12px;
+      text-align: center;
+      min-width: 90px;
+    }
+    .stat-card .val { font-size: 1rem; font-weight: 700; color: #38bdf8; }
+    .stat-card .lbl { font-size: 0.7rem; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    .main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+    }
+
+    aside {
+      width: 280px;
+      background: white;
+      border-right: 1px solid #e2e8f0;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 500;
+    }
+    .panel-title {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #334155;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+    .search-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.9rem;
+    }
+    .filter-group label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      padding: 6px 4px;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .filter-group label:hover { background: #f1f5f9; }
+    .dot-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid #1e293b;
+      flex-shrink: 0;
+    }
+    .btn {
+      width: 100%;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 6px;
+      background: #0284c7;
+      color: white;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .btn:hover { background: #0369a1; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; margin-top: 6px; }
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    #map { flex: 1; height: 100%; }
+
+    :root {
+      --circle-size: 44px;
+      --circle-font-num: 12px;
+      --circle-font-ovos: 9.5px;
+      --circle-border: 2px;
+    }
+
+    /* Custom two-line circle marker */
+    .ovi-circle {
+      width: var(--circle-size);
+      height: var(--circle-size);
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: var(--circle-border) solid #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+      line-height: 1.05;
+      text-align: center;
+      transition: transform 0.12s ease;
+    }
+    .ovi-circle:hover {
+      transform: translate(-50%, -50%) scale(1.18);
+      z-index: 9999 !important;
+    }
+    .ovi-num {
+      font-size: var(--circle-font-num);
+      font-weight: 800;
+    }
+    .ovi-ovos {
+      font-size: var(--circle-font-ovos);
+      font-weight: 600;
+    }
+    .compact .ovi-circle {
+      width: calc(var(--circle-size) * 0.6);
+      height: calc(var(--circle-size) * 0.6);
+    }
+    .compact .ovi-ovos {
+      display: none;
+    }
+    .compact .ovi-num {
+      font-size: 10.5px;
+    }
+
+    .popup-title { font-size: 1rem; font-weight: 700; color: #0f172a; margin-bottom: 4px; }
+    .popup-row { font-size: 0.88rem; color: #334155; margin: 2px 0; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+
+    /* Botão flutuante de Tela Cheia */
+    .fs-btn {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 2000;
+      background: #0f172a;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 999px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .fs-btn:hover { background: #1e293b; transform: scale(1.04); }
+    .layer-btn { bottom: 68px; }
+
+    /* Quando o mapa está em modo Tela Cheia (funciona em Android e iOS) */
+    body.map-fullscreen header,
+    body.map-fullscreen aside {
+      display: none !important;
+    }
+    body.map-fullscreen .main {
+      height: 100vh !important;
+      height: 100dvh !important;
+    }
+    body.map-fullscreen #map {
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+    }
+
+    .size-control {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .size-control-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .size-control input[type="range"] {
+      flex: 1;
+      accent-color: #0284c7;
+      cursor: pointer;
+    }
+    .size-val {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #0f172a;
+      min-width: 36px;
+      text-align: right;
+    }
+
+    @media (max-width: 768px) {
+      .main { flex-direction: column; }
+      aside { width: 100%; max-height: 220px; border-right: none; border-bottom: 1px solid #e2e8f0; }
+    }
+  </style>
 </head>
 <body>
 
-<div class="toolbar">
-  <input id="busca" type="text" inputmode="numeric" pattern="[0-9]*" enterkeyhint="search" placeholder="Buscar quarteirão" />
-</div>
-
-<!-- Botão do menu -->
-<div class="btn-opcoes" onclick="toggleMenu()" title="Opções">☰</div>
-
-
-<!-- Menu de opções -->
-<div id="menu-opcoes" class="menu-opcoes hidden">
-  <h3>Camadas</h3>
-
-  <label class="menu-opcao">
-    <input type="checkbox" id="chk-quarteiroes" checked onchange="toggleQuarteiroes()">
-    Quarteirões
-  </label>
-
-  <label class="menu-opcao">
-    <input type="checkbox" id="chk-censitario" checked onchange="toggleCensitario()">
-    Setor censitário
-  </label>
-  
-  <h3>Busca</h3>
-
-  <label class="menu-opcao">
-    <input type="radio" name="tipo-busca" value="quarteirao" checked>
-    Quarteirão
-  </label>
-  
-  <label class="menu-opcao">
-    <input type="radio" name="tipo-busca" value="censitario">
-    Setor censitário
-  </label>
-  
-</div>
-
-
-<!-- Menu de distribuição por agente -->
-<div id="menu-agentes" class="menu-agentes hidden" role="dialog" aria-label="Distribuição de quadras por agente">
-  <div class="menu-agentes-header">
-    <h3 id="agentes-titulo">Distribuição por agente</h3>
-    <button type="button" class="btn-fechar-agentes" onclick="toggleMenuAgentes()" title="Fechar" aria-label="Fechar">×</button>
-  </div>
-
-  <div id="agentes-lista-view">
-    <div class="agentes-acoes-topo">
-      <button type="button" class="btn-primario btn-full" onclick="abrirFormAgente()">+ Adicionar agente</button>
+  <header>
+    <div>
+      <h1>Monitoramento de Ovitrampas — 2026</h1>
+      <div class="subtitle">80 armadilhas • 64 ciclos analisados • Tupã, SP</div>
     </div>
-    <div id="lista-agentes" class="lista-agentes"></div>
-  </div>
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="val">216.318</div>
+        <div class="lbl">Total de Ovos</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">55,53%</div>
+        <div class="lbl">IPO Médio</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">67,73</div>
+        <div class="lbl">IDO Médio</div>
+      </div>
+      <div class="stat-card">
+        <div class="val">42,25</div>
+        <div class="lbl">IDV Médio</div>
+      </div>
+    </div>
+  </header>
 
-  <div id="agentes-form-view" class="hidden">
-    <form id="form-agente" onsubmit="salvarAgente(event)">
-      <div class="campo-agente">
-        <label for="agente-nome">Nome do agente</label>
-        <input type="text" id="agente-nome" maxlength="60" placeholder="Ex: João Silva" required />
+  <div class="main">
+    <aside>
+      <div class="search-box">
+        <div class="panel-title">Buscar Ovitrampa</div>
+        <input type="number" id="searchInput" min="1" max="80" placeholder="Digite o nº (1 a 80)..." />
+        <button class="btn" style="margin-top:8px;" onclick="findTrap()">Localizar no mapa</button>
       </div>
 
-      <div class="campo-agente">
-        <label for="agente-cor">Cor da camada</label>
-        <div class="cor-row">
-          <input type="color" id="agente-cor" value="#ef4444" aria-label="Escolher cor" />
-          <div id="cores-rapidas" class="cores-rapidas"></div>
+      <div class="filter-group">
+        <div class="panel-title">Filtrar por Faixa de Ovos</div>
+        <label><input type="checkbox" class="risk-filter" value="critico" checked /> <span class="dot-swatch" style="background:#d73027;"></span> Crítico (≥ 5.000 ovos)</label>
+        <label><input type="checkbox" class="risk-filter" value="alto" checked /> <span class="dot-swatch" style="background:#fc8d59;"></span> Alto (3.000 – 4.999)</label>
+        <label><input type="checkbox" class="risk-filter" value="medio" checked /> <span class="dot-swatch" style="background:#fee08b;"></span> Médio (1.500 – 2.999)</label>
+        <label><input type="checkbox" class="risk-filter" value="baixo" checked /> <span class="dot-swatch" style="background:#1a9850;"></span> Baixo (&lt; 1.500 ovos)</label>
+      </div>
+
+      <div>
+        <div class="panel-title">Modo de Exibição</div>
+        <button class="btn btn-secondary" id="toggleCompactBtn" onclick="toggleCompact()">Mostrar apenas nº (compacto)</button>
+        <button class="btn btn-secondary" onclick="resetView()">Centralizar todas as 80</button>
+        <div class="size-control">
+          <div style="font-size:0.82rem; font-weight:600; color:#334155;">Tamanho dos círculos</div>
+          <div class="size-control-row">
+            <span style="font-size:0.75rem; color:#64748b;">−</span>
+            <input type="range" id="circleSizeSlider" min="24" max="72" value="44" step="2" oninput="updateCircleSize(this.value)" />
+            <span style="font-size:0.75rem; color:#64748b;">+</span>
+            <span class="size-val" id="circleSizeVal">44px</span>
+          </div>
         </div>
       </div>
 
-      <div class="campo-agente">
-        <div class="campo-label-row">
-          <label for="agente-quadras">Quadras (números ou intervalos)</label>
-          <button type="button" id="btn-selecionar-mapa" class="btn-selecionar-mapa" onclick="toggleSelecaoMapa()">
-            Selecionar no mapa
-          </button>
-        </div>
-        <textarea id="agente-quadras" rows="3" placeholder="Ex: 1, 2, 5, 10-14"></textarea>
-        <div id="agente-form-feedback" class="agente-feedback"></div>
+      <div style="font-size:0.78rem; color:#64748b; line-height:1.4; margin-top:auto;">
+        <b>Dica:</b> Cada círculo exibe o <b>nº da ovitrampa</b> em cima e o <b>total de ovos</b> embaixo. Clique em qualquer ponto para ver os detalhes.
       </div>
+    </aside>
 
-      <div class="form-acoes">
-        <button type="button" class="btn-secundario" onclick="fecharFormAgente()">Cancelar</button>
-        <button type="submit" class="btn-primario">Salvar</button>
-      </div>
-    </form>
+    <div id="map"></div>
   </div>
-</div>
 
-<div class="btn-agentes" onclick="toggleMenuAgentes()" title="Distribuição por agente" role="button" tabindex="0" aria-label="Distribuição por agente">👥</div>
-<div class="btn-localizacao" onclick="minhaLocalizacao()" title="Minha localização" role="button" tabindex="0" aria-label="Minha localização">📍</div>
+  <button class="fs-btn layer-btn" id="btnCamada" onclick="alternarCamada()" title="Alternar entre Ruas e Satélite">
+    <span id="layerIcon">🛰️</span>
+    <span id="layerText">Ver Satélite</span>
+  </button>
 
-<div id="map"></div>
+  <button class="fs-btn" id="fsToggleBtn" onclick="toggleFullscreen()" title="Alternar Tela Cheia">
+    <span id="fsIcon">⛶</span>
+    <span id="fsText">Tela cheia</span>
+  </button>
 
-<!-- JS -->
-<script src="js/mapa.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    const ovitrampas = [{"id": 1, "lat": -21.9144123, "lon": -50.5256691, "ovos": 4458}, {"id": 2, "lat": -21.9160375, "lon": -50.5281701, "ovos": 886}, {"id": 3, "lat": -21.9181932, "lon": -50.5300094, "ovos": 2409}, {"id": 4, "lat": -21.9237818, "lon": -50.5305692, "ovos": 6680}, {"id": 5, "lat": -21.9252795, "lon": -50.5356641, "ovos": 3148}, {"id": 6, "lat": -21.9265897, "lon": -50.5343635, "ovos": 415}, {"id": 7, "lat": -21.9302482, "lon": -50.5312681, "ovos": 829}, {"id": 8, "lat": -21.9217189, "lon": -50.5256528, "ovos": 2283}, {"id": 9, "lat": -21.9167452, "lon": -50.5237188, "ovos": 3567}, {"id": 10, "lat": -21.9186353, "lon": -50.5155897, "ovos": 3920}, {"id": 11, "lat": -21.9244744, "lon": -50.5227322, "ovos": 1937}, {"id": 12, "lat": -21.9372429, "lon": -50.5286963, "ovos": 907}, {"id": 13, "lat": -21.9389337, "lon": -50.5248342, "ovos": 1042}, {"id": 14, "lat": -21.9295302, "lon": -50.5283976, "ovos": 1099}, {"id": 15, "lat": -21.9386222, "lon": -50.5320243, "ovos": 1351}, {"id": 16, "lat": -21.9318046, "lon": -50.5347053, "ovos": 295}, {"id": 17, "lat": -21.9357671, "lon": -50.5272314, "ovos": 7809}, {"id": 18, "lat": -21.9222238, "lon": -50.5192829, "ovos": 2663}, {"id": 19, "lat": -21.9258697, "lon": -50.5233892, "ovos": 7886}, {"id": 20, "lat": -21.9241423, "lon": -50.5173921, "ovos": 2261}, {"id": 21, "lat": -21.9285045, "lon": -50.5196268, "ovos": 2451}, {"id": 22, "lat": -21.9308633, "lon": -50.5222153, "ovos": 2186}, {"id": 23, "lat": -21.9335587, "lon": -50.5243317, "ovos": 9160}, {"id": 24, "lat": -21.9469893, "lon": -50.5308299, "ovos": 1821}, {"id": 25, "lat": -21.9454947, "lon": -50.5277279, "ovos": 648}, {"id": 26, "lat": -21.9454285, "lon": -50.5252644, "ovos": 3778}, {"id": 27, "lat": -21.9424676, "lon": -50.5164408, "ovos": 1440}, {"id": 28, "lat": -21.9429074, "lon": -50.5158821, "ovos": 3007}, {"id": 29, "lat": -21.9468266, "lon": -50.5164481, "ovos": 3984}, {"id": 30, "lat": -21.9475798, "lon": -50.5128463, "ovos": 3715}, {"id": 31, "lat": -21.9461873, "lon": -50.5090197, "ovos": 5717}, {"id": 32, "lat": -21.9438526, "lon": -50.5217883, "ovos": 575}, {"id": 33, "lat": -21.9219811, "lon": -50.5139193, "ovos": 1957}, {"id": 34, "lat": -21.9247547, "lon": -50.5101503, "ovos": 2342}, {"id": 35, "lat": -21.9220045, "lon": -50.5060047, "ovos": 1253}, {"id": 36, "lat": -21.9280085, "lon": -50.5155188, "ovos": 2264}, {"id": 37, "lat": -21.9316281, "lon": -50.5136594, "ovos": 3215}, {"id": 38, "lat": -21.9315571, "lon": -50.5178913, "ovos": 292}, {"id": 39, "lat": -21.9338727, "lon": -50.5210305, "ovos": 609}, {"id": 40, "lat": -21.9281151, "lon": -50.5101996, "ovos": 1750}, {"id": 41, "lat": -21.9379611, "lon": -50.5209531, "ovos": 1499}, {"id": 42, "lat": -21.9352759, "lon": -50.5160475, "ovos": 3518}, {"id": 43, "lat": -21.9381755, "lon": -50.5068392, "ovos": 1056}, {"id": 44, "lat": -21.9387647, "lon": -50.5144601, "ovos": 1491}, {"id": 45, "lat": -21.9420765, "lon": -50.5113828, "ovos": 1525}, {"id": 46, "lat": -21.9419286, "lon": -50.5055278, "ovos": 1270}, {"id": 47, "lat": -21.9345566, "lon": -50.5088559, "ovos": 2633}, {"id": 48, "lat": -21.9335955, "lon": -50.4991755, "ovos": 7725}, {"id": 49, "lat": -21.9414345, "lon": -50.5015158, "ovos": 886}, {"id": 50, "lat": -21.9389152, "lon": -50.5014433, "ovos": 3607}, {"id": 51, "lat": -21.9362631, "lon": -50.4989582, "ovos": 1240}, {"id": 52, "lat": -21.9417344, "lon": -50.4989146, "ovos": 5265}, {"id": 53, "lat": -21.9413418, "lon": -50.4952491, "ovos": 3452}, {"id": 54, "lat": -21.9449656, "lon": -50.4955302, "ovos": 3033}, {"id": 55, "lat": -21.9412179, "lon": -50.4875592, "ovos": 10692}, {"id": 56, "lat": -21.9485004, "lon": -50.5045429, "ovos": 799}, {"id": 57, "lat": -21.9468281, "lon": -50.5022734, "ovos": 927}, {"id": 58, "lat": -21.9506418, "lon": -50.5018557, "ovos": 2020}, {"id": 59, "lat": -21.9470331, "lon": -50.4936979, "ovos": 2967}, {"id": 60, "lat": -21.9350914, "lon": -50.5032476, "ovos": 3451}, {"id": 61, "lat": -21.9319548, "lon": -50.5064381, "ovos": 1919}, {"id": 62, "lat": -21.9287302, "lon": -50.5028176, "ovos": 1015}, {"id": 63, "lat": -21.9234122, "lon": -50.5016004, "ovos": 1584}, {"id": 64, "lat": -21.9204139, "lon": -50.4970531, "ovos": 564}, {"id": 65, "lat": -21.9153421, "lon": -50.4936013, "ovos": 2347}, {"id": 66, "lat": -21.9219218, "lon": -50.4905905, "ovos": 6588}, {"id": 67, "lat": -21.9258559, "lon": -50.4906279, "ovos": 1010}, {"id": 68, "lat": -21.9240941, "lon": -50.4942066, "ovos": 2778}, {"id": 69, "lat": -21.9307078, "lon": -50.4907051, "ovos": 1797}, {"id": 70, "lat": -21.9277851, "lon": -50.4937785, "ovos": 1956}, {"id": 71, "lat": -21.9344112, "lon": -50.4945549, "ovos": 3890}, {"id": 72, "lat": -21.9364434, "lon": -50.4908526, "ovos": 1887}, {"id": 73, "lat": -21.9359175, "lon": -50.4838579, "ovos": 1893}, {"id": 74, "lat": -21.9313645, "lon": -50.4738759, "ovos": 2210}, {"id": 75, "lat": -21.9320424, "lon": -50.4864282, "ovos": 963}, {"id": 76, "lat": -21.9311592, "lon": -50.4828041, "ovos": 2181}, {"id": 77, "lat": -21.9271976, "lon": -50.4818471, "ovos": 3418}, {"id": 78, "lat": -21.9321245, "lon": -50.5301715, "ovos": 656}, {"id": 79, "lat": -21.9291837, "lon": -50.5049228, "ovos": 5425}, {"id": 80, "lat": -21.9305211, "lon": -50.5010763, "ovos": 5172}];
 
+    const map = L.map('map').setView([-21.932871, -50.510625], 14);
+
+    // Mapa base OpenStreetMap atualizado (ideal para GitHub Pages / HTTPS)
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    const satelite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye',
+      maxZoom: 19
+    });
+
+    let emSatelite = false;
+    function alternarCamada() {
+      const icon = document.getElementById('layerIcon');
+      const text = document.getElementById('layerText');
+      if (!emSatelite) {
+        map.removeLayer(osm);
+        satelite.addTo(map);
+        icon.textContent = '🗺️';
+        text.textContent = 'Ver Ruas';
+        emSatelite = true;
+      } else {
+        map.removeLayer(satelite);
+        osm.addTo(map);
+        icon.textContent = '🛰️';
+        text.textContent = 'Ver Satélite';
+        emSatelite = false;
+      }
+    }
+
+    function getRisk(ovos) {
+      if (ovos >= 5000) return { key: 'critico', label: 'Crítico', bg: '#d73027', fg: '#ffffff' };
+      if (ovos >= 3000) return { key: 'alto', label: 'Alto', bg: '#fc8d59', fg: '#0f172a' };
+      if (ovos >= 1500) return { key: 'medio', label: 'Médio', bg: '#fee08b', fg: '#0f172a' };
+      return { key: 'baixo', label: 'Baixo', bg: '#1a9850', fg: '#ffffff' };
+    }
+
+    const markers = [];
+    const markerById = {};
+    const layerGroup = L.layerGroup().addTo(map);
+
+    function renderMarkers() {
+      layerGroup.clearLayers();
+      const activeRisks = Array.from(document.querySelectorAll('.risk-filter:checked')).map(cb => cb.value);
+
+      ovitrampas.forEach(item => {
+        const risk = getRisk(item.ovos);
+        if (!activeRisks.includes(risk.key)) return;
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="ovi-circle" style="background:${risk.bg}; color:${risk.fg};">
+                   <span class="ovi-num">${item.id}</span>
+                   <span class="ovi-ovos">${item.ovos}</span>
+                 </div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0]
+        });
+
+        const marker = L.marker([item.lat, item.lon], { icon })
+          .bindPopup(`
+            <div class="popup-title">Ovitrampa ${item.id}</div>
+            <div class="popup-row"><b>Total de ovos (2026):</b> ${item.ovos.toLocaleString('pt-BR')}</div>
+            <div class="popup-row"><b>Coordenadas:</b> ${item.lat.toFixed(6)}, ${item.lon.toFixed(6)}</div>
+            <span class="badge" style="background:${risk.bg}; color:${risk.fg};">${risk.label}</span>
+          `);
+
+        marker.addTo(layerGroup);
+        markerById[item.id] = marker;
+      });
+    }
+
+    document.querySelectorAll('.risk-filter').forEach(cb => cb.addEventListener('change', renderMarkers));
+
+    function updateCircleSize(val) {
+      const size = parseInt(val, 10);
+      const root = document.documentElement;
+      root.style.setProperty('--circle-size', size + 'px');
+      root.style.setProperty('--circle-font-num', Math.max(8, size * 0.27).toFixed(1) + 'px');
+      root.style.setProperty('--circle-font-ovos', Math.max(6.5, size * 0.215).toFixed(1) + 'px');
+      root.style.setProperty('--circle-border', Math.max(1, size * 0.045).toFixed(1) + 'px');
+      document.getElementById('circleSizeVal').textContent = size + 'px';
+    }
+
+    function toggleCompact() {
+      const mapEl = document.getElementById('map');
+      const btn = document.getElementById('toggleCompactBtn');
+      mapEl.classList.toggle('compact');
+      if (mapEl.classList.contains('compact')) {
+        btn.textContent = 'Mostrar nº e ovos (2 linhas)';
+      } else {
+        btn.textContent = 'Mostrar apenas nº (compacto)';
+      }
+    }
+
+    function findTrap() {
+      const id = parseInt(document.getElementById('searchInput').value, 10);
+      const item = ovitrampas.find(o => o.id === id);
+      if (!item) {
+        alert('Ovitrampa não encontrada. Digite um número de 1 a 80.');
+        return;
+      }
+      map.setView([item.lat, item.lon], 17);
+      if (markerById[id]) {
+        markerById[id].openPopup();
+      }
+    }
+
+    function resetView() {
+      const bounds = L.latLngBounds(ovitrampas.map(o => [o.lat, o.lon]));
+      map.fitBounds(bounds, { padding: [40, 40] });
+    }
+
+    function toggleFullscreen() {
+      const isFs = document.body.classList.toggle('map-fullscreen');
+      const icon = document.getElementById('fsIcon');
+      const text = document.getElementById('fsText');
+
+      if (isFs) {
+        icon.textContent = '✕';
+        text.textContent = 'Sair da tela cheia';
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else {
+        icon.textContent = '⛶';
+        text.textContent = 'Tela cheia';
+        if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+
+      // Garante que o Leaflet redimensione o mapa corretamente
+      setTimeout(() => map.invalidateSize(), 150);
+    }
+
+    // Sincroniza se o usuário sair do fullscreen pelo botão Voltar ou Esc
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && document.body.classList.contains('map-fullscreen')) {
+        document.body.classList.remove('map-fullscreen');
+        document.getElementById('fsIcon').textContent = '⛶';
+        document.getElementById('fsText').textContent = 'Tela cheia';
+        setTimeout(() => map.invalidateSize(), 150);
+      }
+    });
+
+    renderMarkers();
+    resetView();
+  </script>
 </body>
 </html>
