@@ -299,6 +299,38 @@ html, body {
   gap: 8px;
 }
 
+.agentes-acoes-rodape {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.agentes-confirmacao-todos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+}
+
+.agentes-confirmacao-todos-texto {
+  font-size: 12px;
+  font-weight: 600;
+  color: #991b1b;
+  text-align: center;
+}
+
+.agentes-confirmacao-todos-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.agentes-confirmacao-todos-acoes button {
+  flex: 1;
+}
+
 .agentes-vazio {
   font-size: 13px;
   color: #6b7280;
@@ -515,7 +547,9 @@ html, body {
 }
 
 .btn-primario,
-.btn-secundario {
+.btn-secundario,
+.btn-perigo,
+.btn-perigo-outline {
   padding: 7px 12px;
   font-size: 13px;
   font-weight: 600;
@@ -540,6 +574,26 @@ html, body {
 
 .btn-secundario:hover {
   background: #d1d5db;
+}
+
+.btn-perigo {
+  background: #dc2626;
+  color: white;
+}
+
+.btn-perigo:hover {
+  background: #b91c1c;
+}
+
+.btn-perigo-outline {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.btn-perigo-outline:hover {
+  background: #fee2e2;
+  border-color: #fca5a5;
 }
 
 .btn-full {
