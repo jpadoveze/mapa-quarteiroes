@@ -341,6 +341,7 @@ const camadasAgentes = new Map();
 let camadaPreviewAgente = null;
 let agenteEditandoId = null;
 let confirmandoExclusaoId = null;
+let confirmandoExclusaoTodos = false;
 let modoSelecaoMapa = false;
 
 function carregarAgentes() {
@@ -565,9 +566,15 @@ function atualizarPreviewFormAgente() {
 
 function renderizarListaAgentes() {
   const container = document.getElementById('lista-agentes');
+  const rodape = document.getElementById('agentes-acoes-rodape');
 
   if (agentes.length === 0) {
+    confirmandoExclusaoTodos = false;
     container.innerHTML = '<div class="agentes-vazio">Nenhum agente cadastrado. Clique em "+ Adicionar agente" para organizar as quadras.</div>';
+    if (rodape) {
+      rodape.classList.add('hidden');
+      rodape.innerHTML = '';
+    }
     return;
   }
 
@@ -604,6 +611,28 @@ function renderizarListaAgentes() {
       </div>
     `;
   }).join('');
+
+  if (rodape) {
+    rodape.classList.remove('hidden');
+    if (confirmandoExclusaoTodos) {
+      const texto = agentes.length === 1
+        ? 'Excluir todos os agentes (1)?'
+        : `Excluir todos os ${agentes.length} agentes?`;
+      rodape.innerHTML = `
+        <div class="agentes-confirmacao-todos">
+          <div class="agentes-confirmacao-todos-texto">${texto}</div>
+          <div class="agentes-confirmacao-todos-acoes">
+            <button type="button" class="btn-secundario" onclick="cancelarExclusaoTodosAgentes()">Cancelar</button>
+            <button type="button" class="btn-perigo" onclick="confirmarExclusaoTodosAgentes()">Excluir todos</button>
+          </div>
+        </div>
+      `;
+    } else {
+      rodape.innerHTML = `
+        <button type="button" class="btn-perigo-outline btn-full" onclick="solicitarExclusaoTodosAgentes()">Excluir todos os agentes</button>
+      `;
+    }
+  }
 }
 
 function toggleMenuAgentes() {
@@ -654,6 +683,7 @@ function selecionarCorRapida(cor) {
 
 function abrirFormAgente(agenteId = null) {
   confirmandoExclusaoId = null;
+  confirmandoExclusaoTodos = false;
   agenteEditandoId = agenteId;
 
   const listaView = document.getElementById('agentes-lista-view');
@@ -689,6 +719,7 @@ function abrirFormAgente(agenteId = null) {
 
 function fecharFormAgente() {
   agenteEditandoId = null;
+  confirmandoExclusaoTodos = false;
   setSelecaoMapa(false);
   limparPreviewAgente();
 
@@ -798,6 +829,7 @@ function focarAgente(id) {
 }
 
 function solicitarExclusaoAgente(id) {
+  confirmandoExclusaoTodos = false;
   confirmandoExclusaoId = id;
   renderizarListaAgentes();
 }
@@ -810,10 +842,34 @@ function cancelarExclusaoAgente() {
 function confirmarExclusaoAgente(id) {
   agentes = agentes.filter(a => a.id !== id);
   confirmandoExclusaoId = null;
+  confirmandoExclusaoTodos = false;
   salvarAgentesStorage();
   renderizarCamadasAgentes();
   renderizarListaAgentes();
   mostrarToast('Agente removido');
+}
+
+function solicitarExclusaoTodosAgentes() {
+  if (agentes.length === 0) return;
+  confirmandoExclusaoId = null;
+  confirmandoExclusaoTodos = true;
+  renderizarListaAgentes();
+}
+
+function cancelarExclusaoTodosAgentes() {
+  confirmandoExclusaoTodos = false;
+  renderizarListaAgentes();
+}
+
+function confirmarExclusaoTodosAgentes() {
+  agentes = [];
+  confirmandoExclusaoId = null;
+  confirmandoExclusaoTodos = false;
+  map.closePopup();
+  salvarAgentesStorage();
+  renderizarCamadasAgentes();
+  renderizarListaAgentes();
+  mostrarToast('Todos os agentes foram removidos');
 }
 
 function handleClickQuarteirao(id, layer, e) {
